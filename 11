@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thanh toán</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #f5f5f5;
+  margin: 0;
+  padding: 10px;
+}
+.container {
+  background: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  max-width: 380px;
+  margin: auto;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+h2 {
+  text-align: center;
+  margin-bottom: 15px;
+  font-size: 20px;
+  color: #333;
+}
+.form-group {
+  position: relative;
+  margin-bottom: 15px;
+}
+.form-group input {
+  width: 100%;
+  padding: 14px 40px 14px 12px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 15px;
+  transition: all 0.3s;
+}
+.form-group input:focus {
+  border-color: #007bff;
+  box-shadow: 0 0 5px rgba(0,123,255,0.5);
+  outline: none;
+}
+.form-group i {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #999;
+}
+button {
+  width: 100%;
+  padding: 14px;
+  font-size: 16px;
+  border-radius: 10px;
+  border: none;
+  background: #007bff;
+  color: white;
+  cursor: pointer;
+  margin-top: 5px;
+  transition: all 0.3s;
+}
+button:hover { opacity: 0.9; }
+.error { color: red; font-size: 13px; text-align: center; margin-bottom: 8px; }
+
+.payment-methods {
+  margin-top: 15px;
+}
+.payment-methods label {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: #f0f0f0;
+  cursor: pointer;
+  font-size: 16px;
+  justify-content: flex-start;
+  transition: background 0.3s;
+}
+.payment-methods label:hover {
+  background: #e0e7ff;
+}
+.payment-methods input {
+  margin-right: 12px;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.payment-methods i {
+  margin-right: 12px;
+  font-size: 24px;
+  color: #007bff;
+}
+.method-text { font-weight: 500; font-size: 16px; }
+
+#paymentInfo {
+  margin-top: 12px;
+  padding: 14px;
+  background: #e9ecef;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.btn-group {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+.btn-group button {
+  flex: 1;
+}
+
+.product-name {
+  margin-bottom: 12px;
+  font-weight: bold;
+  font-size: 16px;
+}
+
+.check-icon {
+  color: #28a745;
+  margin-left: 8px;
+  animation: pop 0.5s ease forwards;
+}
+@keyframes pop {
+  0% { transform: scale(0); opacity: 0; }
+  50% { transform: scale(1.5); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media screen and (max-width: 400px) {
+  .form-group input { font-size: 14px; padding: 12px 36px 12px 10px; }
+  .payment-methods label { font-size: 15px; padding: 14px; }
+  .payment-methods i { font-size: 22px; }
+  .payment-methods input { width: 22px; height: 22px; }
+  .method-text { font-size: 15px; }
+  #paymentInfo { font-size: 14px; padding: 12px; }
+  button { font-size: 15px; padding: 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Step 1 -->
+<div class="container" id="step1">
+  <h2>Thông tin khách hàng</h2>
+  <div class="error" id="errorMsg"></div>
+  <div class="form-group">
+    <input type="text" id="phone" placeholder="Số điện thoại">
+    <i class="fas fa-phone"></i>
+  </div>
+  <div class="form-group">
+    <input type="email" id="email" placeholder="Email">
+    <i class="fas fa-envelope"></i>
+  </div>
+  <button onclick="validateForm()">Tiếp tục</button>
+</div>
+
+<!-- Step 2 -->
+<div class="container hidden" id="step2">
+  <h2>Thanh toán</h2>
+  <div class="product-name"><i class="fas fa-file-powerpoint"></i> File PPT 1</div>
+  
+  <div class="payment-methods">
+    <label id="manualLabel">
+      <input type="radio" name="method" value="manual" onclick="togglePayment('manual')">
+      <i class="fas fa-university"></i>
+      <span class="method-text">Chuyển khoản thủ công</span>
+    </label>
+    <label id="qrLabel">
+      <input type="radio" name="method" value="qr" onclick="togglePayment('qr')">
+      <i class="fas fa-qrcode"></i>
+      <span class="method-text">Chuyển khoản qua QR</span>
+    </label>
+  </div>
+  
+  <div id="paymentInfo">Vui lòng chọn phương thức thanh toán</div>
+  
+  <div class="btn-group">
+    <button id="backBtn" onclick="goBack()">Quay lại</button>
+    <button id="paidBtn" onclick="paid()">Đã thanh toán</button>
+  </div>
+</div>
+
+<script>
+let lastSelected = null;
+
+function validateForm() {
+  const phone = document.getElementById('phone').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const errorMsg = document.getElementById('errorMsg');
+  errorMsg.textContent = '';
+
+  if(!/^[0-9]{10,11}$/.test(phone)){
+    errorMsg.textContent = 'SĐT không hợp lệ (10-11 số).';
+    return;
+  }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    errorMsg.textContent = 'Email không hợp lệ.';
+    return;
+  }
+
+  document.getElementById('step1').classList.add('hidden');
+  document.getElementById('step2').classList.remove('hidden');
+}
+
+function togglePayment(method){
+  const manualLabel = document.getElementById('manualLabel');
+  const qrLabel = document.getElementById('qrLabel');
+  const info = document.getElementById('paymentInfo');
+
+  if(lastSelected === method){
+    manualLabel.style.display = 'block';
+    qrLabel.style.display = 'block';
+    info.textContent = 'Vui lòng chọn phương thức thanh toán';
+    lastSelected = null;
+  } else {
+    if(method==='manual'){
+      manualLabel.style.display = 'block';
+      qrLabel.style.display = 'none';
+      info.innerHTML = `
+        <p>Chuyển khoản thủ công</p>
+        <p>Ngân hàng: MB Bank</p>
+        <p>Số tài khoản: 0815772083</p>
+        <p>Chủ tài khoản: NGUYEN VAN MINH</p>
+        <p>Số tiền: 60.000 VNĐ</p>
+      `;
+    } else {
+      qrLabel.style.display = 'block';
+      manualLabel.style.display = 'none';
+      info.innerHTML = `
+        <p>Quét QR để thanh toán</p>
+        <img src="https://via.placeholder.com/120?text=QR+Code" alt="QR Code" style="margin-top:5px;">
+        <p>Ngân hàng: MB Bank</p>
+        <p>Chủ tài khoản: NGUYEN VAN MINH</p>
+      `;
+    }
+    lastSelected = method;
+  }
+}
+
+function goBack(){
+  document.getElementById('step2').classList.add('hidden');
+  document.getElementById('step1').classList.remove('hidden');
+
+  document.getElementById('manualLabel').querySelector('input').checked = false;
+  document.getElementById('qrLabel').querySelector('input').checked = false;
+  document.getElementById('manualLabel').style.display = 'block';
+  document.getElementById('qrLabel').style.display = 'block';
+  document.getElementById('paymentInfo').textContent = 'Vui lòng chọn phương thức thanh toán';
+  lastSelected = null;
+
+  const paidBtn = document.getElementById('paidBtn');
+  paidBtn.disabled = false;
+  paidBtn.innerHTML = 'Đã thanh toán';
+}
+
+function paid(){
+  const paidBtn = document.getElementById('paidBtn');
+  paidBtn.innerHTML = 'Cảm ơn, vui lòng đợi <i class="fas fa-check check-icon"></i>';
+  paidBtn.disabled = true;
+
+  document.getElementById('manualLabel').style.display = 'none';
+  document.getElementById('qrLabel').style.display = 'none';
+}
+</script>
+
+</body>
+</html>
